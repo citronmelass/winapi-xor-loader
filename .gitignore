@@ -1,0 +1,13 @@
+# Secret key + binaries + payload artifacts never leave this machine
+secret_key.h
+*.exe
+test_xor
+wl_posix
+
+# Payload shells / generated bin + includes
+*.bin
+*.inc
+
+# Build/test droppings
+__pycache__/
+*.decrypted.bin
