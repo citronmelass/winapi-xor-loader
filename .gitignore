@@ -1,4 +1,4 @@
-# Secret key + binaries + payload artifacts never leave this machine
+# Secret key + binaries never leave this machine
 secret_key.h
 *.exe
 test_xor
@@ -11,3 +11,8 @@ wl_posix
 # Build/test droppings
 __pycache__/
 *.decrypted.bin
+
+# Teacher demo: calculator payload intentionally public (raw + test-key encrypted)
+!calc-thread64.bin
+!calc-thread64_test_encrypted.bin
+!secret_key.example.h

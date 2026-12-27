@@ -18,11 +18,55 @@ minnet, plus Python-verktyg som krypterar och formatterar payload-bytes.
 | `encrypt.py`        | Skapar dummy-payload `raw.bin` (slumpade bytes), XOR-referens + `verify`    |
 | `format_payload.py` | Formatterar bytes till raw / Python-literal / C-array                       |
 | `test_xor.c`        | Portabla enhetstester för XOR-kärnan (inget WinAPI)                         |
+| `secret_key.example.h` | Publik testnyckel (32 × `0x42`) för lärar-/demonbygget                    |
+| `calc-thread64*.bin`| Calculator-payload, rå + testkrypterad variant (se lärarsektionen)          |
 | `.gitignore`        | Nyckelfilen, binärer, payload-artefakter                                     |
 
-Payload-filer (`*.bin`, `*.inc`) ligger i `.gitignore` — de delas aldrig via repot.
+Payload-filer (`*.bin`, `*.inc`) ligger i `.gitignore` — den privata nyckelkrypterade
+datan delas aldrig via repot. Undantag: calculator-filerna i lärarsektionen är
+medvetet publika (rå payload + testkrypterad variant + publik testnyckel).
 
-## Nyckelhantering
+## Teacher demo: calculator payload (public test key)
+
+För att testa att loadern fungerar **utan att den hemliga nyckeln delas** finns
+ett separat testpaket baserat på en klassisk calculator-payload (Windows x64):
+
+| Fil                                | Vad den är                                                        |
+|------------------------------------|-------------------------------------------------------------------|
+| `secret_key.example.h`             | **Publik** nyckel: 32 × `0x42`, inte hemlig                       |
+| `calc-thread64.bin`                | Calculator-payload rå (startar Kalkylatorn, Windows x64)          |
+| `calc-thread64_test_encrypted.bin` | Calculator-payload XOR-krypterad med testnyckeln                  |
+| `whisperloader_testkey.exe`        | Loadern byggd med testnyckeln (förbyggd för snabbtest) — lokalt   |
+
+`whisperloader_testkey.exe` exekverar **endast** payloads krypterade med
+testnyckeln (32 × `0x42`) — det går inte att använda den mot payloads byggda
+med den privata nyckeln, och vice versa.
+
+Så testar du (Windows x64):
+
+```bat
+whisperloader_testkey.exe calc-thread64_test_encrypted.bin calc_decrypted.bin
+fc /b calc-thread64.bin calc_decrypted.bin
+
+:: Kör payloaden (öppnar Kalkylatorn):
+whisperloader_testkey.exe calc-thread64_test_encrypted.bin out.bin -run
+```
+
+Förväntat: `fc` visar identiska filer (dekrypteringen var korrekt), och `-run`
+startar Kalkylatorn via shellcode-tråden. Testa gärna även en **felaktig**
+payload (byggd med en annan nyckel): dekrypteringen ger då slumpdata och
+processen förväntas krascha eller göra inget — det bevisar att nyckeln är
+den enda vägen till payloaden.
+
+Vill du bygga själv i stället för att använda den förbyggda exe:n (bygger med
+**testnyckeln**, inte din privata):
+
+```sh
+cp secret_key.example.h secret_key.h     # ger dig byggbar testnyckel
+x86_64-w64-mingw32-gcc -Wall -Wextra -o whisperloader_testkey.exe whisperloader.cpp
+```
+
+## Nyckelhantering (privat)
 
 XOR-nyckeln (32 slumpade bytes, CSPRNG) lever **utanför repot** i en gitignore'ad fil:
 
