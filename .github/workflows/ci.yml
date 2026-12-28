@@ -1,0 +1,27 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+          - os: windows-latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: whisperloader
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run XOR core tests
+        run: |
+          gcc -Wall -Wextra -o test_xor test_xor${{ matrix.os == 'windows-latest' && '.exe' || '' }} test_xor.c && ./test_xor
+      - name: Python payload roundtrip
+        run: |
+          cp secret_key.example.h secret_key.h
+          python encrypt.py
+          python format_payload.py --in raw.bin_encrypted.bin --out raw_dec.bin --format raw --decrypt
+          python encrypt.py verify raw.bin raw_dec.bin
