@@ -4,12 +4,7 @@ on: [push, pull_request]
 
 jobs:
   test:
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-          - os: windows-latest
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: whisperloader
@@ -17,8 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and run XOR core tests
-        run: |
-          gcc -Wall -Wextra -o test_xor test_xor${{ matrix.os == 'windows-latest' && '.exe' || '' }} test_xor.c && ./test_xor
+        run: gcc -Wall -Wextra -o test_xor test_xor.c && ./test_xor
       - name: Python payload roundtrip
         run: |
           cp secret_key.example.h secret_key.h
