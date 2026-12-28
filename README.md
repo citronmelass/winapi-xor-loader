@@ -47,6 +47,9 @@ generera en egen nyckel och skriv in den i `secret_key.h` innan verktyget använ
 
 ## Bygga
 
+Alla kommandon finns i `Makefile`: `make windows` (mingw, privat nyckel),
+`make test` (XOR-kärnan), `make posix`, `make payload`, `make clean`.
+
 Cross-kompilering (mingw-w64):
 
 ```sh
@@ -109,6 +112,22 @@ Färdiga verifieringar:
 gcc -Wall -Wextra -o test_xor test_xor.c && ./test_xor
 python3 encrypt.py && python3 format_payload.py --in raw.bin_encrypted.bin --out raw_dec.bin --format raw --decrypt && python3 encrypt.py verify raw.bin raw_dec.bin
 ```
+
+## Wine-test
+
+Kron4ek wine 12.0-rc2 (portabel build) kan användas för att testa exe-kedjan utan
+riktig Windows:
+
+```sh
+export WINEPREFIX=~/winprefix WINEDEBUG=-all PATH=~/wine-12.0-rc2-amd64/bin:$PATH
+wine whisperloader.exe payload_encrypted.bin out.bin          # decrypt-kedjan byte-exakt
+wine whisperloader.exe payload_encrypted.bin out.bin -run     # exekverar tråd (VirtualAlloc→RX→CreateThread)
+```
+
+Verifierat 2026-12-28: decrypt-kedjan återger byte-exakt payload, och `-run`
+startar tråd som kör bar payload (`0xC3`-ret) felfritt. Shellcodes som
+anropar `WinExec`/`MessageBoxA` kraschar däremot under wine (API-begränsning,
+inte loader-fel) — kör dem på riktig Windows.
 
 ## Om XOR-kärnan
 

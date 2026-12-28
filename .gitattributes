@@ -1,0 +1,4 @@
+# Binary payloads and key material: never diff these as text
+*.bin binary
+*.inc binary
+*.exe binary diff
